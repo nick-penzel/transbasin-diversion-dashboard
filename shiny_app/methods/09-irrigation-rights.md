@@ -46,8 +46,8 @@ The ratio uses **matched ditches**: ditches with a record that year and at least
 
 | Irrigation year | Ditches | Mapped acres | Irrigation diversion (AF) | CU (AF) | CU / diversion | Net CU / diversion |
 |---|---|---|---|---|---|---|
-| 2025 | 116 | 12,934 | 213,300 | 20,600 | 9.6% | 11.5% |
-| 2026 (partial) | 69 | 7,688 | 141,600 | 15,000 | 10.6% | 12.6% |
+| 2025 | 116 | 12,934 | 213,300 | 22,000 | 10.3% | 12.3% |
+| 2026 (partial) | 69 | 7,688 | 141,600 | 13,000 | 9.2% | 10.9% |
 
 ![Diversion against consumptive use per acre, matched ditches](figures/rights-cu-vs-diversion.png)
 
@@ -75,7 +75,7 @@ Each level is summarized for acres, CU, irrigation diversion, and decreed flow r
 | Level | Quantity | Holders | Gini | Largest 10% hold | Holders with half |
 |---|---|---|---|---|---|
 | Farm block | Acres | 374 | 0.67 | 54% | 32 |
-| Farm block | CU 2025 | 374 | 0.73 | 60% | 25 |
+| Farm block | CU 2025 | 374 | 0.73 | 60% | 24 |
 | Owner | Acres | 689 | 0.77 | 66% | 35 |
 | Owner | CU 2025 | 689 | 0.80 | 70% | 30 |
 | Owner | Irrigation diversion | 583 | 0.76 | 65% | 31 |
@@ -86,7 +86,7 @@ CU is a little more concentrated than land at every level (Gini 0.03 to 0.06 hig
 
 **Equity per acre.** A second question is whether each acre gets a similar depth of water. Here the population is acres, not holders (Shah et al., 2016). Irrigation diversion per mapped acre across reporting ditches has an acre-weighted Gini of 0.54 for 2015 to 2024 and 0.60 for 2025, though part of that spread is water going to land outside the map.
 
-**Adequacy.** CU divided by the full-supply crop requirement (NIWR) for each irrigated field, adapted from Molden and Gates (1990). The median is near 1.0. In 2025, 15% of agricultural fields were below 0.75; in 2026, the lowest snowpack since 2010, 22% were. A median above 1 means eeMETRIC often exceeds the crop-coefficient requirement on these meadows, so read adequacy as relative.
+**Adequacy.** CU divided by the full-supply crop requirement (NIWR) for each irrigated field, adapted from Molden and Gates (1990). The median is near 1.0. In 2025, 14% of agricultural fields were below 0.75. In 2026, the lowest snowpack since 2010, 31% were, though part of that drop is 2026 carryover not yet counted (see [Carryover](08-irrigation-cu.md#carryover)). A median above 1 means eeMETRIC often exceeds the crop-coefficient requirement on these meadows, so read adequacy as relative.
 
 ## Landowners
 

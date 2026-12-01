@@ -338,6 +338,20 @@ swb_eta_run <- function(prcp, tmean, eto, kc, eta, taw, p, irr_window, s = swb_s
   out
 }
 
+#' Whether the irrigation window has opened yet in each day's irrigation year
+#'
+#' @param win Day by field logical matrix of open days.
+#' @param dates Dates for the rows of `win`.
+#' @return Day by field logical matrix, TRUE from the first open day of the
+#'   irrigation year onward.
+opened_this_year <- function(win, dates) {
+  out <- matrix(FALSE, nrow(win), ncol(win))
+  for (idx in split(seq_along(dates), irr_year(dates))) {
+    out[idx, ] <- apply(win[idx, , drop = FALSE], 2, cummax) > 0
+  }
+  out
+}
+
 #' Monthly irrigation CU from the ETa-driven balance for each field
 #'
 #' @inheritParams field_inputs
@@ -349,8 +363,10 @@ swb_eta_run <- function(prcp, tmean, eto, kc, eta, taw, p, irr_window, s = swb_s
 #'   field once widened.
 #' @return Tibble: field_id, month, eta_mm (balance ET, including fallback
 #'   months), et_p_mm, cu_mm (ET from irrigation water), carry_mm (part of
-#'   cu_mm used outside the irrigation window), other_mm, irr_mm, dp_mm, and
-#'   end-of-month sw_p_mm, sw_i_mm.
+#'   cu_mm used outside the irrigation window), carry_in_mm (part of carry_mm
+#'   used before the window first opens in the irrigation year, so applied in
+#'   the year before), other_mm, irr_mm, dp_mm, and end-of-month sw_p_mm,
+#'   sw_i_mm.
 field_cu_bucket <- function(fields, weather, eta, s = swb_settings(), share = "cul", window = NULL) {
   x <- field_inputs(fields, weather, s)
   md <- format(x$dates, "%m-%d")
@@ -367,7 +383,8 @@ field_cu_bucket <- function(fields, weather, eta, s = swb_settings(), share = "c
     taw = x$fields$taw, p = x$fields$p, irr_window = win, s = s, share = share
   )
   monthly_long(
-    list(eta_mm = r$et, et_p_mm = r$et_p, cu_mm = r$et_i, carry_mm = r$carry, other_mm = r$other,
+    list(eta_mm = r$et, et_p_mm = r$et_p, cu_mm = r$et_i, carry_mm = r$carry,
+         carry_in_mm = r$carry * !opened_this_year(win, x$dates), other_mm = r$other,
          irr_mm = r$irr, dp_mm = r$dp),
     x$dates, x$fields$field_id, state = list(sw_p_mm = r$sw_p, sw_i_mm = r$sw_i)
   )

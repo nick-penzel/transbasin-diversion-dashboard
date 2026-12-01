@@ -6,7 +6,7 @@ This chapter explains how the Irrigation tab estimates the water that irrigated 
 
 ## Summary
 
-- Irrigated crops and turf in the Roaring Fork used up about **31,800 acre-feet (AF)** of irrigation water in irrigation year 2025 (November 2024 to October 2025), or 1.68 AF per irrigated acre. Irrigation year 2026, through September 30, comes to about 30,500 AF.
+- Irrigated crops and turf in the Roaring Fork used up about **33,500 acre-feet (AF)** of irrigation water in irrigation year 2025 (November 2024 to October 2025), or 1.78 AF per irrigated acre. Irrigation year 2026, through September 30, comes to about 26,800 AF. That leaves out 2026 water still in the soil on September 30, up to about 4,200 AF, so the two years are not directly comparable until the 2027 data arrive.
 - Over May to September the figures are 27,300 AF (2025) and 25,700 AF (2026).
 - The satellite model used to measure evapotranspiration is the largest source of uncertainty. Two other OpenET models give 64% to 83% of the headline from May to September.
 - The fields use about 27,300 AF (2025) more than nearby native shrubland at the same elevation would. That is the water the basin would see if the fields went dry, at least in the first years.
@@ -101,6 +101,10 @@ Each field runs a daily soil water balance (Allen et al., 1998) from October 202
 
 ![Where field ETa came from by month](figures/cu-water-sources.png)
 
+#### Carryover
+
+Irrigation water left in the soil when the ditches shut off is used by plants over the winter and early spring. Irrigation-year totals book it to the year the water was applied, not the year it was used: on fully irrigated fields, ET from irrigation water before the year's window first opens moves back one year. This keeps the spin-up year's water out of 2025 and each year's leftovers out of the next. May to September totals count use by when it happens. On a fully irrigated field, carryover used before the window opened was about 33 mm in 2025 (spin-up water) and 65 mm in 2026 (2025 water).
+
 Reclamation's own monthly form (ETa minus monthly effective precipitation, with surplus carried forward) is also computed. Here it runs 9% to 17% higher, because OpenET's March and April ETa uses up the carried-over winter water before May, even though the daily balance shows the root zone nearly full on May 1.
 
 ### Method B: depletion above the native baseline
@@ -126,12 +130,12 @@ Net CU adds Reclamation's incidental use rate for this HUC8, 18.9% of CU, for di
 
 ## Results
 
-**Irrigation year (November to October; 2026 ends September 30).** eeMETRIC.
+**Irrigation year (November to October; 2026 ends September 30 and leaves out its carryover).** eeMETRIC.
 
 | Method | 2025 (AF) | 2025 (AF/acre) | 2026 (AF) | 2026 (AF/acre) |
 |---|---|---|---|---|
-| **A: accounting CU (headline)** | **31,800** | **1.68** | **30,500** | **1.66** |
-| A with incidental use (Net CU) | 37,800 | | 36,300 | |
+| **A: accounting CU (headline)** | **33,500** | **1.78** | **26,800** | **1.46** |
+| A with incidental use (Net CU) | 39,800 | | 31,800 | |
 | A, monthly Reclamation form | 37,000 | 1.96 | 34,100 | 1.86 |
 | B: depletion above native baseline | 27,300 | 1.44 | 26,100 | 1.42 |
 

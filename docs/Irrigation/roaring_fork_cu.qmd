@@ -459,18 +459,24 @@ budget <- cu_d |>
   mutate(iy = irr_year(month)) |>
   filter(iy >= 2025) |>
   group_by(iy, field_id) |>
-  summarise(across(c(eta_mm, et_p_mm, cu_mm, carry_mm, other_mm, irr_mm, dp_mm), sum), .groups = "drop") |>
+  summarise(across(c(eta_mm, et_p_mm, cu_mm, carry_mm, carry_in_mm, other_mm, irr_mm, dp_mm), sum), .groups = "drop") |>
   inner_join(filter(field_year_a, irrigated), by = c("field_id", "iy")) |>
   group_by(iy = as.character(iy)) |>
-  summarise(across(c(eta_mm, et_p_mm, cu_mm, carry_mm, other_mm, irr_mm, dp_mm), mean))
+  summarise(across(c(eta_mm, et_p_mm, cu_mm, carry_mm, carry_in_mm, other_mm, irr_mm, dp_mm), mean))
+pool_end <- cu_d |>
+  filter(eta == "eemetric", share == "cul", month == max(month)) |>
+  mutate(iy = irr_year(month)) |>
+  inner_join(filter(field_year_a, irrigated), by = c("field_id", "iy")) |>
+  summarise(month = first(month), sw_i_mm = mean(sw_i_mm), sw_i_af = sum(mm_to_af(sw_i_mm, acres)))
 knitr::kable(budget, digits = 0,
              col.names = c("Irrigation year", "ETa", "ET from precipitation", "ET from irrigation (CU)",
-                           "of which carryover, outside window", "ET from other sources", "Irrigation applied",
+                           "of which carryover, outside window", "of which applied the year before",
+                           "ET from other sources", "Irrigation applied",
                            "Deep percolation"),
              caption = "Irrigation year balance on fully irrigated fields, eeMETRIC, CU&L convention (mm, mean over fields)")
 ```
 
-The most common windows run from `r month.abb[win_months$first_month[1]]` to `r month.abb[win_months$last_month[1]]`. Because ditches run into October, fall irrigation now counts in season. The carryover column is irrigation water left in the root zone when the window closes and used by ET before the next season opens. It is real consumption of diverted water. With a November to October year it is booked in the same irrigation year as the irrigation that supplied it, except for what is still in the soil on November 1.
+The most common windows run from `r month.abb[win_months$first_month[1]]` to `r month.abb[win_months$last_month[1]]`. Because ditches run into October, fall irrigation now counts in season. The carryover column is irrigation water left in the root zone when the window closes and used by ET before the next season opens. It is real consumption of diverted water. Most of it is used from November to March, after the irrigation year that supplied it has ended. The table shows ET by when it happens. Irrigation-year totals elsewhere in this notebook instead book carryover to the year the water was applied: on fully irrigated fields, ET from irrigation water before the year's window first opens ("applied the year before") moves back one year. Without that, IY2025 would include water from the spin-up year and each year would include the previous year's leftovers. The cost is that the last year leaves out its own carryover, because the data end on `r format(pool_end$month, "%B %Y")`: fully irrigated fields then hold about `r fmt(pool_end$sw_i_mm)` mm (`r fmt(pool_end$sw_i_af, -1)` AF) of irrigation water, an upper bound on what IY2026 is missing. May to September totals count use by when it happens and are unaffected.
 
 ```{r method-a-daily-plot, fig.height = 4}
 cu_d |>
@@ -921,7 +927,7 @@ Field-level results are written to `data/cu_field_wy.parquet` for the diversion 
 
 ### Dashboard tables
 
-Compact tables for the dashboard's irrigation tab go to `data/dashboard/`. `scripts/publish_irrigation.R` copies them to the data root. Monthly CU on shorted fields counts only their wet April to October months, as in `cu_period()`, so the months add up to the irrigation-year totals.
+Compact tables for the dashboard's irrigation tab go to `data/dashboard/`. `scripts/publish_irrigation.R` copies them to the data root. Monthly CU on shorted fields counts only their wet April to October months, as in `cu_period()`. Monthly CU is by when it happens; `carry_in_mm` is the part applied the previous irrigation year, so the months add up to the irrigation-year totals once it is moved back a year.
 
 ```{r dashboard-export}
 dash <- "data/dashboard"
@@ -947,7 +953,8 @@ field_month <- cu_head |>
   left_join(field_year_a, by = c("field_id", "iy")) |>
   left_join(wet, by = c("field_id", "month")) |>
   mutate(cu_mm = if_else(irrigated | (shorted & wet %in% TRUE & m %in% 4:10), cu_mm, 0)) |>
-  transmute(field_id, month, eta_mm, et_p_mm, cu_mm, other_mm = pmax(eta_mm - et_p_mm - cu_mm, 0)) |>
+  transmute(field_id, month, eta_mm, et_p_mm, cu_mm, carry_in_mm,
+            other_mm = pmax(eta_mm - et_p_mm - cu_mm, 0)) |>
   left_join(field_reference(filter(ref, variable == "eemetric"), elev) |> select(field_id, month, ref_mm),
             by = c("field_id", "month")) |>
   left_join(select(w, field_id, month, eto_mm = eto), by = c("field_id", "month")) |>
@@ -970,9 +977,15 @@ field_iy <- cu_export |>
                                                                      .default = "fallow")),
             by = c("field_id", "iy")) |>
   left_join(period_et, by = c("field_id", "iy", "period"))
+month_iy <- field_month |>
+  left_join(select(fields_ll, field_id, acres) |> st_drop_geometry(), by = "field_id") |>
+  group_by(field_id, iy = irr_year(month)) |>
+  summarise(cu_af = sum(mm_to_af(cu_mm, acres)), carry_in_af = sum(mm_to_af(carry_in_mm, acres)), .groups = "drop") |>
+  left_join(select(field_year_a, field_id, iy, irrigated), by = c("field_id", "iy")) |>
+  mutate(carry_out_af = carry_in_af[match(paste(field_id, iy + 1), paste(field_id, iy))],
+         book_af = if_else(irrigated, cu_af - carry_in_af + coalesce(carry_out_af, 0), cu_af))
 check <- field_iy |> filter(period == "irrigation_year") |> group_by(iy) |> summarise(cu_af = sum(cu_af)) |>
-  inner_join(field_month |> left_join(select(fields_ll, field_id, acres) |> st_drop_geometry(), by = "field_id") |>
-               group_by(iy = irr_year(month)) |> summarise(month_af = sum(mm_to_af(cu_mm, acres))), by = "iy")
+  inner_join(month_iy |> group_by(iy) |> summarise(month_af = sum(book_af)), by = "iy")
 stopifnot(all(abs(check$month_af / check$cu_af - 1) < 0.01))
 put(field_iy, "cu_field_iy")
 

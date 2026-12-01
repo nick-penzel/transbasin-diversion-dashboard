@@ -32,6 +32,7 @@ Most values are **provisional**. Streamflow, diversion telemetry, and satellite 
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | Irrigation CU: irrigation-year totals book carryover (soil water used over winter) to the year it was applied. 2025 rises 5%, 2026 falls 12% and now omits its own carryover. |
 | 2026-10-24 | Irrigation tab and the two Roaring Fork irrigation chapters (trial). This methods book started. |
 | 2026-10-22 | SNOTEL snowpack on the Basins tab and the story. |
 | 2026-10-21 | Public story and River basins pages. |

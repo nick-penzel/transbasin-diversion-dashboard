@@ -155,21 +155,35 @@ cu_method_b <- function(eta, fref) {
 #' Irrigated fields count every month. Shorted fields count only April to
 #' October months they were wet (`wet`), and other fields count nothing.
 #'
-#' @param cu Tibble with field_id, month, cu_mm.
+#' Full-year periods on irrigated fields are booked by the year the water was
+#' applied: irrigation water left in the soil and used before the next
+#' window opens (`carry_in_mm`) moves back to the year before. The last year
+#' therefore leaves out water it applied that is used after the data end.
+#' Shorter periods count use by when it happens.
+#'
+#' @param cu Tibble with field_id, month, cu_mm, and optionally carry_in_mm.
 #' @param fields Tibble: field_id, iy, acres, irrigated, shorted.
 #' @param wet Tibble from `field_month_wet()`.
 #' @param months Integer months to include (default May to September).
 #' @return Tibble per field and irrigation year: cu_mm, cu_af, net_cu_af.
 cu_period <- function(cu, fields, wet, months = 5:9) {
+  book <- setequal(months, 1:12) && "carry_in_mm" %in% names(cu)
+  if (!"carry_in_mm" %in% names(cu)) cu$carry_in_mm <- 0
   cu |>
     dplyr::filter(as.integer(format(month, "%m")) %in% months) |>
     dplyr::left_join(wet, by = c("field_id", "month")) |>
     dplyr::mutate(iy = irr_year(month)) |>
     dplyr::group_by(field_id, iy) |>
     dplyr::summarise(
-      cu_all = max(0, sum(cu_mm)),
+      cu_all = sum(cu_mm),
+      carry_in = sum(carry_in_mm),
       cu_wet = max(0, sum(cu_mm[wet %in% TRUE & as.integer(format(month, "%m")) %in% 4:10])),
       .groups = "drop"
+    ) |>
+    dplyr::mutate(
+      carry_out = carry_in[match(paste(field_id, iy + 1), paste(field_id, iy))],
+      cu_all = if (book) cu_all - carry_in + dplyr::coalesce(carry_out, 0) else cu_all,
+      cu_all = pmax(0, cu_all)
     ) |>
     dplyr::left_join(fields, by = c("field_id", "iy")) |>
     dplyr::mutate(
@@ -177,7 +191,7 @@ cu_period <- function(cu, fields, wet, months = 5:9) {
       cu_af = mm_to_af(cu_mm, acres),
       net_cu_af = cu_af * (1 + incidental_use_frac)
     ) |>
-    dplyr::select(-cu_all, -cu_wet)
+    dplyr::select(-cu_all, -cu_wet, -carry_in, -carry_out)
 }
 
 #' Monthly irrigation window for each field from ditch records and status
