@@ -12,9 +12,9 @@ Sources: CDSS/DWR REST API (`https://dwr.state.co.us/Rest/GET/api/v2`), USGS via
 
 ### Stages
 
-1. **Stage 1 (current):** ETL, API calls, and beta dashboard running locally. Focus on transmountain diversions plus a few critical river gages. Write Parquet to the project `data/` folder, with a layout that can move to S3 unchanged. Write ETL so it can later run unattended in GitHub Actions.
-2. **Stage 2:** deploy beta app to Posit hosting, move ETL into GitHub Actions, store data on AWS S3.
-3. **Stage 3:** gridded climate and precipitation data (including SNOTEL) for basic basin water balance modeling.
+1. **Stage 1 (done):** ETL, API calls, and beta dashboard running locally. Focus on transmountain diversions plus a few critical river gages. Write Parquet to the project `data/` folder, with a layout that can move to S3 unchanged. Write ETL so it can later run unattended in GitHub Actions.
+2. **Stage 2 (done):** beta app on Posit Connect Cloud (deployed from `main`), ETL in GitHub Actions, data in the S3 bucket `co-water-data` (us-east-2).
+3. **Stage 3 (current):** gridded climate and precipitation data (including SNOTEL) for basic basin water balance modeling. gridMET, Daymet, and SNOTEL pipelines are in; the water balance model is not.
 
 **Dashboard:** interactive map (NHDPlus hydrofabric basemap) where users select features, view current data, and compare against history. More tabs added over time.
 
@@ -54,7 +54,7 @@ Write using the tidyverse style. When generating text, avoid em dashes and other
 
 ## Architecture
 
-**Storage** (`scripts/storage.R`): every dataset lives under `data_root()` (`TBD_DATA_ROOT`, default `data`) so Stage 2 can point it at S3. `upsert_dataset()` replaces rows by key and rewrites only the touched Hive partitions, so reruns are idempotent. Datasets:
+**Storage** (`scripts/storage.R`): every dataset lives under `data_root()` (`TBD_DATA_ROOT`, default `data`) which is `s3://co-water-data` in production and CI. `upsert_dataset()` replaces rows by key and rewrites only the touched Hive partitions, so reruns are idempotent. Datasets:
 
 | Dataset | Keys | Partitioned by |
 |---|---|---|
@@ -101,7 +101,7 @@ HUC8s get a `basin` only when most of their area is inside a basin polygon; 24 a
 
 **Fetch modules** (`scripts/fetch_*.R`, `get_structures.R`): each defines a single-item fetch function and a `*_many` wrapper that loops with `Sys.sleep()` rate limiting and `tryCatch` so one failed site doesn't abort the run. Fetch functions return tibbles and never write files.
 
-**Entry points:** `daily_fetch.R` (date range of telemetry via `telemetrystations/telemetrytimeseriesday` for structures with an `abbrev`, plus streamflow: USGS batched, CDSS per abbrev; rerun recent days because provisional values get revised), `backfill_streamflow.R` (daily gage history by year for the joyplot), `backfill_history.R` (monthly `structures/divrec/divrecmonth`, then normals recomputed from the full stored record), and the `build_*` reference scripts. GitHub Actions workflows exist but the daily cron is disabled until Stage 2; they still reference the old piggyback setup.
+**Entry points:** `daily_fetch.R` (date range of telemetry via `telemetrystations/telemetrytimeseriesday` for structures with an `abbrev`, plus streamflow: USGS batched, CDSS per abbrev; rerun recent days because provisional values get revised), `backfill_streamflow.R` (daily gage history by year for the joyplot), `backfill_history.R` (monthly `structures/divrec/divrecmonth`, then normals recomputed from the full stored record), and the `build_*` reference scripts. GitHub Actions write to S3: `daily_fetch.yml` runs daily at 13:30 UTC and `backfill.yml` (approved records, day-of-year stats, water rights) on the 1st of each month; both end with `build_app_snapshot`.
 
 **Shared hydrograph** (`shiny_app/R/hydrograph.R`): `site_series()` builds a site's daily series (gages: streamflow; diversions: approved daily records, then telemetry after records end, then monthly means before records begin) and `plot_site_hydrograph()` draws it over day-of-year percentile bands with a period selector (past year default, 5, 10 years, all). Used by the Map tab's bottom chart (gage or diversion, set by map clicks or the picker) and the Diversions tab.
 
