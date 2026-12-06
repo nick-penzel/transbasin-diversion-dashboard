@@ -38,7 +38,7 @@ Use categories add up to the headgate total in essentially every ditch-year. CDS
 | Carried to another structure | 3,400 | 3,100 |
 | Stock, power, domestic, recharge | about 1,300 | about 1,700 |
 
-The Irrigation tab's diversion chart shows irrigation-class water allocated to the mapped fields: 240,000 AF in 2025. Records for 2026 are provisional and still being entered (64 to 89 ditches reporting per month in the summer, against 112 to 149 in 2024 and 2025).
+Irrigation-class water allocated to the mapped fields totals 240,000 AF in 2025 (the Irrigation tab's "Diverted by the ditches" box). The tab's monthly diversion chart and its ratio use only the matched ditches below, so diversion and CU cover the same fields; the ditch chart and ditch details follow the selected months. Records for 2026 are provisional and still being entered (64 to 89 ditches reporting per month in the summer, against 112 to 149 in 2024 and 2025).
 
 ## Consumptive use against diversion
 

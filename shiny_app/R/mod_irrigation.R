@@ -12,6 +12,7 @@ irr_years <- c("2025 (complete)" = "2025", "2026 (through September)" = "2026")
 irr_periods <- c("Irrigation year, Nov to Oct" = "irrigation_year",
                  "Growing season, May to Sep" = "may_sep")
 irr_src_colors <- c(Precipitation = "#3487A6", Irrigation = "#F78311", `Other sources` = "#9AA5B1")
+irr_incidental <- 0.189  # Reclamation incidental use, Colorado main stem (incidental_use_frac in docs/Irrigation/R/cu.R)
 irr_status_colors <- c(irrigated = "#3D5296", shorted = "#F2B134", fallow = "#C9BFAE")
 #' Ordinal colors for senior, middle, junior; lighter steps in dark mode.
 irr_tercile_colors <- function(dark = FALSE) {
@@ -182,6 +183,36 @@ irrigation_server <- function(id, irr, dark) {
         mutate(adequacy = if_else(status == "irrigated" & niwr_mm > 0, cu_mm / niwr_mm, NA_real_))
     })
     counted <- reactive(filter(field_iy(), status != "fallow"))
+    field_acres <- sf::st_drop_geometry(irr$fields)[, c("field_id", "acres")]
+    period_label <- reactive(if (period() == "may_sep") sprintf("May to September %d", iy())
+                             else sprintf("irrigation year %d", iy()))
+
+    # CU and irrigation diversion per ditch for the selected year and months.
+    # div is NA when the ditch has no record that year. Matched ditches have a
+    # record and all their fields are served only by ditches that reported.
+    ditch_period <- reactive({
+      cu <- field_iy() |>
+        select(field_id, cu_af) |>
+        inner_join(irr$field_ditch, by = "field_id") |>
+        inner_join(field_acres, by = "field_id") |>
+        group_by(wdid) |>
+        summarise(cu = sum(cu_af * acres_split / acres), .groups = "drop")
+      div <- irr$ditch_month |>
+        filter(iy == iy(), as.integer(format(month_start, "%m")) %in% months_in()) |>
+        group_by(wdid) |>
+        summarise(div = sum(irr_af), .groups = "drop")
+      irr$ditches |>
+        select(wdid, name, acres, reported = all_of(paste0("irr_af_", iy()))) |>
+        left_join(cu, by = "wdid") |>
+        left_join(div, by = "wdid") |>
+        mutate(cu = coalesce(cu, 0), div = if_else(is.na(reported), NA_real_, coalesce(div, 0)),
+               matched = wdid %in% irr$cu_vs_diversion$wdid[irr$cu_vs_diversion$iy == iy()]) |>
+        select(-reported)
+    })
+    matched <- reactive({
+      d <- filter(ditch_period(), matched)
+      list(wdid = d$wdid, n = nrow(d), div = sum(d$div), cu = sum(d$cu))
+    })
 
     # ---- Value boxes ----
     output$boxes <- renderUI({
@@ -206,8 +237,9 @@ irrigation_server <- function(id, irr, dark) {
                           cu / acres, fmt_n(signif(min(rng), 2)), fmt_n(signif(max(rng), 2))),
                   showcase = bsicons::bs_icon("droplet-half"), theme = value_box_theme(bg = "#FDF0E2", fg = "#7A3E00")),
         value_box("Diverted by the ditches", irr_af_label(div_af),
-                  if (iy() == 2026) "Records for 2026 are still being entered."
-                  else sprintf("About %.0f times the water used up. Most returns to the river.", div_af / cu),
+                  sprintf("On the %d ditches with complete records, about %.0f times what their fields used up. Most returns to the river.%s",
+                          matched()$n, matched()$div / matched()$cu,
+                          if (iy() == 2026) " Records for 2026 are still being entered." else ""),
                   showcase = bsicons::bs_icon("signpost-split"), theme = value_box_theme(bg = "#E6F1F5", fg = "#1D4E61")),
         value_box("Irrigated land", paste(fmt_n(signif(acres, 3)), "acres"),
                   sprintf("%d fields, %s acres of them golf courses and other turf. %d fields dried up mid-season.",
@@ -355,12 +387,11 @@ irrigation_server <- function(id, irr, dark) {
       } else selected_field() %||% counted()$field_id
       irr$cu_field_month |>
         filter(field_id %in% ids, irr_year(month) == iy()) |>
-        inner_join(st_drop_geometry_fields(), by = "field_id") |>
+        inner_join(field_acres, by = "field_id") |>
         group_by(month) |>
         summarise(across(c(et_p_mm, cu_mm, other_mm, ref_mm, prcp_mm, eto_mm),
                          \(x) weighted.mean(x, acres, na.rm = TRUE)), .groups = "drop")
     })
-    st_drop_geometry_fields <- function() sf::st_drop_geometry(irr$fields)[, c("field_id", "acres")]
 
     output$detail_title <- renderUI({
       if (!is.null(selected_ditch())) {
@@ -402,8 +433,9 @@ irrigation_server <- function(id, irr, dark) {
 
     ditch_detail <- function(wdid) {
       d <- irr$ditches[irr$ditches$wdid == wdid, ]
-      div <- d[[paste0("irr_af_", iy())]]
-      cu <- d[[paste0("cu_", iy())]]
+      p <- ditch_period()[ditch_period()$wdid == wdid, ]
+      div <- p$div
+      cu <- p$cu
       tags$div(
         class = "irr-detail",
         tags$div(class = "irr-facts",
@@ -411,11 +443,14 @@ irrigation_server <- function(id, irr, dark) {
                  tags$span(paste(fmt_n(d$acres), "mapped acres")),
                  if (!is.na(d$cfs_abs)) tags$span(paste(fmt_n(d$cfs_abs, 1), "cfs decreed")),
                  if (!is.na(d$tercile)) tags$span(paste(d$tercile, "rights"))),
-        tags$p(if (is.na(div)) sprintf("No %d diversion record. Its fields used up %s AF in irrigation year %d.",
-                                       iy(), fmt_n(cu), iy())
-               else sprintf("Diverted %s AF to its mapped fields in irrigation year %d; they used up %s AF (%.0f%%).",
-                            fmt_n(div), iy(), fmt_n(cu), 100 * cu / div),
-               if (!is.na(d$irr_af_mean)) sprintf("Its 2015 to 2024 average was %s AF.", fmt_n(d$irr_af_mean)))
+        tags$p(if (is.na(div)) sprintf("No %d diversion record. Its fields used up %s AF in %s.",
+                                       iy(), fmt_n(cu), period_label())
+               else if (div == 0) sprintf("Recorded no irrigation diversion in %s; its fields used up %s AF.",
+                                          period_label(), fmt_n(cu))
+               else sprintf("Diverted %s AF to its mapped fields in %s; they used up %s AF (%.0f%%).",
+                            fmt_n(div), period_label(), fmt_n(cu), 100 * cu / div),
+               if (!is.na(div) && !p$matched) "Some of its fields also take water from ditches without records, so the comparison is rough.",
+               if (!is.na(d$irr_af_mean)) sprintf("Its 2015 to 2024 average was %s AF a year.", fmt_n(d$irr_af_mean)))
       )
     }
 
@@ -454,16 +489,18 @@ irrigation_server <- function(id, irr, dark) {
     # ---- Diversion vs consumption ----
     cu_month <- reactive({
       irr$cu_field_month |>
-        filter(irr_year(month) == iy()) |>
-        inner_join(st_drop_geometry_fields(), by = "field_id") |>
+        filter(irr_year(month) == iy(), field_id %in% counted()$field_id) |>
+        inner_join(filter(irr$field_ditch, wdid %in% matched()$wdid), by = "field_id",
+                   relationship = "many-to-many") |>
         group_by(month) |>
-        summarise(cu_af = sum(cu_mm / 304.8 * acres), .groups = "drop")
+        summarise(cu_af = sum(cu_mm / 304.8 * acres_split), .groups = "drop")
     })
 
     output$div_month <- renderPlotly({
-      d <- irr$diversion_month |>
-        filter(iy == iy()) |>
-        transmute(month = month_start, irr_af, ditches) |>
+      d <- irr$ditch_month |>
+        filter(iy == iy(), wdid %in% matched()$wdid) |>
+        group_by(month = month_start) |>
+        summarise(irr_af = sum(irr_af), ditches = n_distinct(wdid), .groups = "drop") |>
         full_join(cu_month(), by = "month") |>
         filter(as.integer(format(month, "%m")) %in% months_in()) |>
         arrange(month)
@@ -481,21 +518,20 @@ irrigation_server <- function(id, irr, dark) {
     })
 
     output$div_note <- renderUI({
-      s <- irr$cu_vs_diversion_summary |> filter(iy == as.character(iy()))
+      m <- matched()
       tags$div(class = "irr-note",
-               sprintf("On the %d ditches with complete %d records, fields used up %.0f%% of the water diverted to them",
-                       s$ditches, iy(), 100 * s$ratio),
-               sprintf("(%.0f%% counting ditch losses).", 100 * s$net_ratio),
+               sprintf("Both bars cover the %d ditches with complete %d records whose fields take water only from ditches that reported.",
+                       m$n, iy()),
+               sprintf("Over %s their fields used up %.0f%% of the water diverted to them (%.0f%% counting ditch losses).",
+                       period_label(), 100 * m$cu / m$div, 100 * (1 + irr_incidental) * m$cu / m$div),
                "The rest returns to streams as runoff and groundwater and supports flows downstream.",
                if (iy() == 2026) "2026 diversion records are partial.")
     })
 
     output$ditches <- renderPlotly({
-      dv <- paste0("irr_af_", iy())
-      cv <- paste0("cu_", iy())
-      d <- irr$ditches |>
-        filter(!is.na(.data[[dv]])) |>
-        transmute(wdid, ditch = title_name(name), div = .data[[dv]], cu = .data[[cv]], acres) |>
+      d <- ditch_period() |>
+        filter(!is.na(div)) |>
+        transmute(wdid, ditch = title_name(name), div, cu, acres) |>
         slice_max(div, n = 12) |>
         arrange(div) |>
         mutate(ditch = factor(ditch, ditch))
@@ -506,7 +542,7 @@ irrigation_server <- function(id, irr, dark) {
         add_bars(x = ~cu, name = "Used up", orientation = "h", marker = list(color = "#F78311"),
                  hovertemplate = "%{y}: %{x:,.0f} AF used up<extra></extra>") |>
         layout(barmode = "group", bargap = 0.25,
-               xaxis = list(title = sprintf("Acre-feet, full irrigation year %d", iy()), tickformat = ",.0f"),
+               xaxis = list(title = paste("Acre-feet,", period_label()), tickformat = ",.0f"),
                yaxis = list(title = ""),
                margin = list(t = 10, r = 10, b = 40, l = 10)) |>
         style_plotly(dark(), legend = legend_top) |>

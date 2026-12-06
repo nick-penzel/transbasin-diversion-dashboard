@@ -784,6 +784,15 @@ div_month <- by_use |>
   mutate(iy = irrigation_year(month_start))
 put(div_month, "diversion_month")
 
+ditch_month <- by_use |>
+  filter(!carried_in, use == "Irrigation", irrigation_year(month_start) %in% 2025:2026) |>
+  inner_join(ditch_acres |> select(wdid, acres, serve_acres), by = "wdid") |>
+  group_by(wdid, month_start) |>
+  summarise(irr_af = sum(af * acres / serve_acres), .groups = "drop") |>
+  mutate(iy = irrigation_year(month_start))
+stopifnot(all.equal(sum(ditch_month$irr_af[ditch_month$iy == 2025]), sum(ditch_out$irr_af_2025, na.rm = TRUE)))
+put(ditch_month, "ditch_month")
+
 thin <- function(d, n = 150) {
   d |>
     group_by(level, quantity) |>

@@ -6,7 +6,7 @@ library(dplyr)
 
 DATA_ROOT <- Sys.getenv("TBD_DATA_ROOT", "../data")
 SNAPSHOT_FILE <- "app_snapshot.rds"
-SNAPSHOT_VERSION <- 1L   # bump whenever read_app_data() changes
+SNAPSHOT_VERSION <- 2L   # bump whenever read_app_data() changes
 
 # Datasets queried on map clicks and tab changes. They are small, so they are
 # held in memory instead of queried over S3 each time.
@@ -54,7 +54,7 @@ read_irrigation <- function() {
   if (!root_exists("irrigation/fields.geojson")) return(NULL)
   tables <- c(
     "cu_field_iy", "cu_field_month", "cu_summary", "cu_sensitivity", "cu_et_models",
-    "ditches", "field_ditch", "diversion_month", "lorenz", "concentration", "owner_class",
+    "ditches", "field_ditch", "diversion_month", "ditch_month", "cu_vs_diversion", "lorenz", "concentration", "owner_class",
     "priority_tercile", "calls_year", "snow_years", "cu_vs_diversion_summary"
   )
   irr <- lapply(tables, \(name) read_optional(file.path("irrigation", paste0(name, ".parquet"))))
