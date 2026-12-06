@@ -255,7 +255,7 @@ This notebook compares each field with the native reference instead:
 
 -   A month is wet when the field's EToF exceeds the reference EToF in its elevation band by more than 0.2. In July the reference sits near 0.4 and irrigated fields near 0.7 to 0.8.
 -   **Irrigated** fields are wet in July or August.
--   **Shorted** fields are not wet in July or August but are wet in May or June. This is the mid-season dry-up that Reclamation's NDVI-based shorted class describes. Shorted fields are irrigated only in their wet months and count consumptive use only in those months.
+-   **Shorted** fields are not wet in July or August but are wet in May or June. This is the mid-season dry-up that Reclamation's NDVI-based shorted class describes. Shorted fields are irrigated only in their wet months. In the daily balance their CU includes irrigation water used from the soil after the ditch shuts off, as on fully irrigated fields; methods without a balance count only the wet months.
 -   **Fallow** fields are neither.
 
 The rule needs no October data, so 2026 is judged the same way as 2025.
@@ -401,7 +401,7 @@ The balance above uses Kc × ETo for its own ET, while consumptive use is comput
 -   Each month's OpenET ETa is spread over its days in proportion to daily ETo.
 -   Root-zone water is kept in two pools, one from precipitation and one from irrigation.
 -   Daily ETa is drawn first from the snowpack (sublimation, counted as precipitation), then from the root zone.
--   **Irrigation window.** Irrigation is allowed from the first to the last month the field's ditches recorded irrigation-class diversion that year (CDSS records, or the ditch's 2015 to 2024 pattern when that year has no record). Shorted fields are irrigated only in their wet months. Fields whose ditches have no records use the modeled growing season through September 30.
+-   **Irrigation window.** Irrigation is allowed from the first to the last month the field's ditches recorded irrigation-class diversion that year (CDSS records, or the ditch's 2015 to 2024 pattern when that year has no record). Shorted fields are irrigated only in their wet months, and fallow fields not at all. Fields whose ditches have no records use the modeled growing season through September 30.
 -   ETa the root zone cannot supply inside the window is supplied by irrigation. Outside the window it is booked as "other" (shallow groundwater, sublimation the snow model misses, or ETa error) and not counted as irrigation use.
 -   After ET, irrigation refills the root zone to field capacity when depletion passes the readily available water.
 -   The spin-up year (October 2023 to September 2024) has no OpenET data and uses Kc × ETo.
@@ -927,7 +927,7 @@ Field-level results are written to `data/cu_field_wy.parquet` for the diversion 
 
 ### Dashboard tables
 
-Compact tables for the dashboard's irrigation tab go to `data/dashboard/`. `scripts/publish_irrigation.R` copies them to the data root. Monthly CU on shorted fields counts only their wet April to October months, as in `cu_period()`. Monthly CU is by when it happens; `carry_in_mm` is the part applied the previous irrigation year, so the months add up to the irrigation-year totals once it is moved back a year.
+Compact tables for the dashboard's irrigation tab go to `data/dashboard/`. `scripts/publish_irrigation.R` copies them to the data root. Monthly columns come straight from the daily balance, so ETa is the sum of ET from precipitation, CU (ET from irrigation water), and other sources. Monthly CU is by when it happens; `carry_in_mm` is the part applied the previous irrigation year. Moving it back a year, and leaving out fallow fields, makes the months add up to the irrigation-year totals.
 
 ```{r dashboard-export}
 dash <- "data/dashboard"
@@ -948,13 +948,8 @@ prcp_month <- wx |>
   inner_join(cells, by = "cell_id", relationship = "many-to-many") |>
   select(field_id, month, prcp_mm)
 field_month <- cu_head |>
-  mutate(iy = irr_year(month), m = as.integer(format(month, "%m"))) |>
-  filter(iy %in% dash_iy) |>
-  left_join(field_year_a, by = c("field_id", "iy")) |>
-  left_join(wet, by = c("field_id", "month")) |>
-  mutate(cu_mm = if_else(irrigated | (shorted & wet %in% TRUE & m %in% 4:10), cu_mm, 0)) |>
-  transmute(field_id, month, eta_mm, et_p_mm, cu_mm, carry_in_mm,
-            other_mm = pmax(eta_mm - et_p_mm - cu_mm, 0)) |>
+  filter(irr_year(month) %in% dash_iy) |>
+  transmute(field_id, month, eta_mm, et_p_mm, cu_mm, carry_in_mm, other_mm) |>
   left_join(field_reference(filter(ref, variable == "eemetric"), elev) |> select(field_id, month, ref_mm),
             by = c("field_id", "month")) |>
   left_join(select(w, field_id, month, eto_mm = eto), by = c("field_id", "month")) |>
@@ -981,9 +976,9 @@ month_iy <- field_month |>
   left_join(select(fields_ll, field_id, acres) |> st_drop_geometry(), by = "field_id") |>
   group_by(field_id, iy = irr_year(month)) |>
   summarise(cu_af = sum(mm_to_af(cu_mm, acres)), carry_in_af = sum(mm_to_af(carry_in_mm, acres)), .groups = "drop") |>
-  left_join(select(field_year_a, field_id, iy, irrigated), by = c("field_id", "iy")) |>
+  left_join(select(field_year_a, field_id, iy, irrigated, shorted), by = c("field_id", "iy")) |>
   mutate(carry_out_af = carry_in_af[match(paste(field_id, iy + 1), paste(field_id, iy))],
-         book_af = if_else(irrigated, cu_af - carry_in_af + coalesce(carry_out_af, 0), cu_af))
+         book_af = if_else(irrigated | shorted, cu_af - carry_in_af + coalesce(carry_out_af, 0), 0))
 check <- field_iy |> filter(period == "irrigation_year") |> group_by(iy) |> summarise(cu_af = sum(cu_af)) |>
   inner_join(month_iy |> group_by(iy) |> summarise(month_af = sum(book_af)), by = "iy")
 stopifnot(all(abs(check$month_af / check$cu_af - 1) < 0.01))

@@ -32,6 +32,7 @@ Most values are **provisional**. Streamflow, diversion telemetry, and satellite 
 
 | Date | Change |
 |---|---|
+| 2026-12-06 | Irrigation CU: fallow fields are no longer irrigated inside the balance, and shorted fields count irrigation water used from the soil after their ditch shuts off. The Irrigation tab's water budget now shows ET from other sources straight from the balance. Irrigation year 2025 rises to 34,200 AF, May to September 2025 to 27,900 AF. |
 | 2026-12-01 | Irrigation CU: irrigation-year totals book carryover (soil water used over winter) to the year it was applied. 2025 rises 5%, 2026 falls 12% and now omits its own carryover. |
 | 2026-10-24 | Irrigation tab and the two Roaring Fork irrigation chapters (trial). This methods book started. |
 | 2026-10-22 | SNOTEL snowpack on the Basins tab and the story. |

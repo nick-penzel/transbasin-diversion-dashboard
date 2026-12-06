@@ -6,8 +6,8 @@ This chapter explains how the Irrigation tab estimates the water that irrigated 
 
 ## Summary
 
-- Irrigated crops and turf in the Roaring Fork used up about **33,500 acre-feet (AF)** of irrigation water in irrigation year 2025 (November 2024 to October 2025), or 1.78 AF per irrigated acre. Irrigation year 2026, through September 30, comes to about 26,800 AF. That leaves out 2026 water still in the soil on September 30, up to about 4,200 AF, so the two years are not directly comparable until the 2027 data arrive.
-- Over May to September the figures are 27,300 AF (2025) and 25,700 AF (2026).
+- Irrigated crops and turf in the Roaring Fork used up about **34,200 acre-feet (AF)** of irrigation water in irrigation year 2025 (November 2024 to October 2025), or 1.81 AF per irrigated acre. Irrigation year 2026, through September 30, comes to about 28,000 AF. That leaves out 2026 water still in the soil on September 30, up to about 4,200 AF, so the two years are not directly comparable until the 2027 data arrive.
+- Over May to September the figures are 27,900 AF (2025) and 26,900 AF (2026).
 - The satellite model used to measure evapotranspiration is the largest source of uncertainty. Two other OpenET models give 64% to 83% of the headline from May to September.
 - The fields use about 27,300 AF (2025) more than nearby native shrubland at the same elevation would. That is the water the basin would see if the fields went dry, at least in the first years.
 - Ditches serving the fields diverted about 240,000 AF for irrigation in 2025. On ditches with complete records, the fields used up about 10% of what was diverted to them. Most of the rest returns to the streams.
@@ -45,7 +45,7 @@ Crop labels often come from the USDA Cropland Data Layer, which confuses alfalfa
 The 2023 map will not match every field in 2025 and 2026. Each field and year is classed from its EToF against nearby native land in the same 100 m elevation band (see Method B):
 
 - **Irrigated**: field EToF is more than 0.2 above the native reference in July or August.
-- **Shorted**: not wet in July or August, but wet in May or June. These fields dried up mid-season and count CU only in their wet months.
+- **Shorted**: not wet in July or August, but wet in May or June. These fields dried up mid-season. They can be irrigated only in their wet months, and their CU includes irrigation water the crop draws from the soil after the ditch shuts off.
 - **Fallow**: neither.
 
 Reclamation's Colorado rule (EToF above 0.4 in three months from May to October) does not separate irrigated from native land here, because native shrubland near the fields clears 0.4 in May, June, and October.
@@ -94,7 +94,7 @@ Each field runs a daily soil water balance (Allen et al., 1998) from October 202
 3. **Infiltration and drainage.** The rest enters the root zone. Water above field capacity drains below the roots.
 4. **Soil.** Water holding capacity is the area-weighted SSURGO available water capacity over 0 to 100 cm; roots reach 0.6 m for grass and 1.2 m for alfalfa.
 5. **ET.** Each month's OpenET ETa is spread over its days in proportion to daily ETo. ETa is drawn first from the snowpack (sublimation), then from the root zone.
-6. **Irrigation window.** Irrigation can happen only between the first and last month the field's ditches recorded irrigation diversion that year (CDSS records, or the ditch's 2015 to 2024 pattern when that year has no record), capped to April to October. Fields on ditches with no records use a modeled growing season.
+6. **Irrigation window.** Irrigation can happen only between the first and last month the field's ditches recorded irrigation diversion that year (CDSS records, or the ditch's 2015 to 2024 pattern when that year has no record), capped to April to October. Shorted fields can be irrigated only in their wet months, and fallow fields not at all. Fields on ditches with no records use a modeled growing season.
 7. **Irrigation.** Inside the window, ETa the root zone cannot supply is supplied by irrigation, and the root zone is refilled to field capacity when it dries past half its available water. Outside the window, unsupplied ETa is booked as "other sources" (shallow groundwater, sublimation the snow model misses, or ETa error) and is not counted as irrigation.
 
 **Consumptive use is ET drawn from the irrigation pool.** Snowmelt stored in the soil when the season opens is credited automatically. When both pools hold water, the headline follows Reclamation's convention: drainage removes precipitation water first and ET takes precipitation water first (Bureau of Reclamation, 2025). Two other sharing rules are reported as checks, and they change May to September CU by less than 6%.
@@ -103,7 +103,7 @@ Each field runs a daily soil water balance (Allen et al., 1998) from October 202
 
 #### Carryover
 
-Irrigation water left in the soil when the ditches shut off is used by plants over the winter and early spring. Irrigation-year totals book it to the year the water was applied, not the year it was used: on fully irrigated fields, ET from irrigation water before the year's window first opens moves back one year. This keeps the spin-up year's water out of 2025 and each year's leftovers out of the next. May to September totals count use by when it happens. On a fully irrigated field, carryover used before the window opened was about 33 mm in 2025 (spin-up water) and 65 mm in 2026 (2025 water).
+Irrigation water left in the soil when the ditches shut off is used by plants over the winter and early spring. Irrigation-year totals book it to the year the water was applied, not the year it was used: on irrigated and shorted fields, ET from irrigation water before the year's window first opens moves back one year. This keeps the spin-up year's water out of 2025 and each year's leftovers out of the next. May to September totals count use by when it happens. On a fully irrigated field, carryover used before the window opened was about 33 mm in 2025 (spin-up water) and 65 mm in 2026 (2025 water).
 
 Reclamation's own monthly form (ETa minus monthly effective precipitation, with surplus carried forward) is also computed. Here it runs 9% to 17% higher, because OpenET's March and April ETa uses up the carried-over winter water before May, even though the daily balance shows the root zone nearly full on May 1.
 
@@ -134,8 +134,8 @@ Net CU adds Reclamation's incidental use rate for this HUC8, 18.9% of CU, for di
 
 | Method | 2025 (AF) | 2025 (AF/acre) | 2026 (AF) | 2026 (AF/acre) |
 |---|---|---|---|---|
-| **A: accounting CU (headline)** | **33,500** | **1.78** | **26,800** | **1.46** |
-| A with incidental use (Net CU) | 39,800 | | 31,800 | |
+| **A: accounting CU (headline)** | **34,200** | **1.81** | **28,000** | **1.53** |
+| A with incidental use (Net CU) | 40,700 | | 33,300 | |
 | A, monthly Reclamation form | 37,000 | 1.96 | 34,100 | 1.86 |
 | B: depletion above native baseline | 27,300 | 1.44 | 26,100 | 1.42 |
 
@@ -143,11 +143,11 @@ Net CU adds Reclamation's incidental use rate for this HUC8, 18.9% of CU, for di
 
 | Method | eeMETRIC 2025 | SSEBop 2025 | geeSEBAL 2025 | eeMETRIC 2026 | SSEBop 2026 | geeSEBAL 2026 |
 |---|---|---|---|---|---|---|
-| A: accounting CU | 27,300 | 22,500 | 18,800 | 25,700 | 21,500 | 16,500 |
+| A: accounting CU | 27,900 | 23,000 | 19,200 | 26,900 | 22,400 | 17,200 |
 | B: depletion above native | 22,500 | 15,800 | 9,400 | 20,200 | 15,700 | 9,700 |
 | NIWR (full-supply crop need) | 32,600 | | | 31,900 | | |
 
-Per-acre values divide by irrigated plus shorted acres. Turf used about 1,700 AF from May to September in 2025 (1.55 AF per acre), more per acre than hay land (1.44). Near Kremmling, the comparable May to September quantity on irrigated hay averaged 516 mm (1.69 AF per acre) over 2016 to 2022 (Cabot et al., 2022), against 441 mm here in 2025.
+Per-acre values divide by irrigated plus shorted acres. Turf used about 1,700 AF from May to September in 2025 (1.56 AF per acre), more per acre than hay land (1.47). Near Kremmling, the comparable May to September quantity on irrigated hay averaged 516 mm (1.69 AF per acre) over 2016 to 2022 (Cabot et al., 2022), against 449 mm here in 2025.
 
 ## Sensitivity
 
@@ -155,13 +155,13 @@ Each run changes one setting and reruns Method A (eeMETRIC, May to September).
 
 | Change | 2025 | 2026 |
 |---|---|---|
-| Half the soil water holding capacity | +10.4% | +3.9% |
-| 1.5 times the water holding capacity | -7.6% | -3.8% |
-| Precipitation 20% higher | -6.9% | -6.6% |
-| March and April ETa 30% lower | -5.2% | -4.3% |
+| Half the soil water holding capacity | +9.1% | +1.6% |
+| 1.5 times the water holding capacity | -7.1% | -2.9% |
+| Precipitation 20% higher | -7.0% | -6.7% |
+| March and April ETa 30% lower | -5.3% | -4.6% |
 | Full field outline (no 30 m edge buffer) | -4.3% | -3.3% |
-| Modeled season instead of ditch records | +2.4% | +2.0% |
-| Curve number 85 | +0.7% | +0.1% |
+| Modeled season instead of ditch records | +3.2% | +2.3% |
+| Curve number 85 | +0.7% | -0.2% |
 | Melt factor 6 mm/°C/day | 0.0% | 0.0% |
 
 Settings that change how much snowmelt is stored at the start of the season matter most. None moves the estimate as much as the choice of satellite model.
@@ -169,7 +169,7 @@ Settings that change how much snowmelt is stored at the start of the season matt
 ## Open issues
 
 - **Water balance closure.** Native reference land evaporates 1.1 to 1.7 times gridMET precipitation in most elevation bands. Either native land receives water from beyond its own precipitation (runon, shallow groundwater, deeper soil water from wetter years), or eeMETRIC runs high on shrubland and in spring and fall, as OWRD (2025) found on dry rangeland. If eeMETRIC is high on native land, Method B is too low. If spring ETa is high on fields too, Method A is somewhat high; the sensitivity runs bound that at under 10%.
-- **Groundwater-supported use.** Inside the ditch window the balance books every bit of ETa above the root zone's precipitation water as irrigation. In 2025, about 6,800 AF of May to September CU came from fields whose ETa exceeded ETo (a wetland or subirrigation signature), and 350 AF from months when every linked ditch reported zero diversion. These are flags, not a split by source.
+- **Groundwater-supported use.** Inside the ditch window the balance books every bit of ETa above the root zone's precipitation water as irrigation. In 2025, about 6,800 AF of May to September CU came from fields whose ETa exceeded ETo (a wetland or subirrigation signature), and 360 AF from months when every linked ditch reported zero diversion. These are flags, not a split by source.
 - **Model validation.** None of the OpenET models has been validated on Roaring Fork fields or native land.
 
 ## Limitations

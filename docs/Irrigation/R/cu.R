@@ -152,23 +152,29 @@ cu_method_b <- function(eta, fref) {
 
 #' Sum monthly CU to a period per field and convert to acre-feet
 #'
-#' Irrigated fields count every month. Shorted fields count only April to
-#' October months they were wet (`wet`), and other fields count nothing.
+#' Irrigated fields count every month and fallow fields nothing. Shorted
+#' fields count every month for daily balance output (`cu` has
+#' `carry_in_mm`), whose irrigation window already limits them to their wet
+#' months, so irrigation water used after the ditch shuts off counts as it
+#' does on irrigated fields. Methods without a window count only the April to
+#' October months a shorted field was wet (`wet`).
 #'
-#' Full-year periods on irrigated fields are booked by the year the water was
+#' Full-year periods of balance output are booked by the year the water was
 #' applied: irrigation water left in the soil and used before the next
 #' window opens (`carry_in_mm`) moves back to the year before. The last year
 #' therefore leaves out water it applied that is used after the data end.
 #' Shorter periods count use by when it happens.
 #'
-#' @param cu Tibble with field_id, month, cu_mm, and optionally carry_in_mm.
+#' @param cu Tibble with field_id, month, cu_mm, and carry_in_mm for daily
+#'   balance output.
 #' @param fields Tibble: field_id, iy, acres, irrigated, shorted.
 #' @param wet Tibble from `field_month_wet()`.
 #' @param months Integer months to include (default May to September).
 #' @return Tibble per field and irrigation year: cu_mm, cu_af, net_cu_af.
 cu_period <- function(cu, fields, wet, months = 5:9) {
-  book <- setequal(months, 1:12) && "carry_in_mm" %in% names(cu)
-  if (!"carry_in_mm" %in% names(cu)) cu$carry_in_mm <- 0
+  balance <- "carry_in_mm" %in% names(cu)
+  book <- balance && setequal(months, 1:12)
+  if (!balance) cu$carry_in_mm <- 0
   cu |>
     dplyr::filter(as.integer(format(month, "%m")) %in% months) |>
     dplyr::left_join(wet, by = c("field_id", "month")) |>
@@ -187,7 +193,7 @@ cu_period <- function(cu, fields, wet, months = 5:9) {
     ) |>
     dplyr::left_join(fields, by = c("field_id", "iy")) |>
     dplyr::mutate(
-      cu_mm = dplyr::case_when(irrigated ~ cu_all, shorted ~ cu_wet, .default = 0),
+      cu_mm = dplyr::case_when(irrigated ~ cu_all, shorted ~ if (balance) cu_all else cu_wet, .default = 0),
       cu_af = mm_to_af(cu_mm, acres),
       net_cu_af = cu_af * (1 + incidental_use_frac)
     ) |>
@@ -200,7 +206,8 @@ cu_period <- function(cu, fields, wet, months = 5:9) {
 #' recorded irrigation that irrigation year, capped to April to October (some
 #' ditches record stock or domestic flow as irrigation in winter). Shorted
 #' fields are open only in their wet months, and inside the ditch window when
-#' one is known. Months with no ditch window and no status are NA, which
+#' one is known. Fallow fields (neither irrigated nor shorted) are closed all
+#' year. Months with no ditch window and no status are NA, which
 #' `field_cu_bucket()` fills with the modeled growing season.
 #'
 #' @param win Tibble: field_id, iy, first_month, last_month.
@@ -214,11 +221,12 @@ irrigation_window <- function(win, status, wet, field_ids, months) {
   tidyr::expand_grid(field_id = field_ids, month = months) |>
     dplyr::mutate(iy = irr_year(month), m = as.integer(format(month, "%m"))) |>
     dplyr::left_join(win, by = c("field_id", "iy")) |>
-    dplyr::left_join(dplyr::select(status, field_id, iy, shorted), by = c("field_id", "iy")) |>
+    dplyr::left_join(dplyr::select(status, field_id, iy, irrigated, shorted), by = c("field_id", "iy")) |>
     dplyr::left_join(wet, by = c("field_id", "month")) |>
     dplyr::mutate(
       open = dplyr::if_else(is.na(first_month), NA, idx(m) >= idx(first_month) & idx(m) <= idx(last_month) & m %in% 4:10),
-      open = dplyr::if_else(shorted %in% TRUE, !(open %in% FALSE) & wet %in% TRUE, open)
+      open = dplyr::if_else(shorted %in% TRUE, !(open %in% FALSE) & wet %in% TRUE, open),
+      open = dplyr::if_else(irrigated %in% FALSE & shorted %in% FALSE, FALSE, open)
     ) |>
     dplyr::select(field_id, month, open)
 }

@@ -46,8 +46,8 @@ The ratio uses **matched ditches**: ditches with a record that year and at least
 
 | Irrigation year | Ditches | Mapped acres | Irrigation diversion (AF) | CU (AF) | CU / diversion | Net CU / diversion |
 |---|---|---|---|---|---|---|
-| 2025 | 116 | 12,934 | 213,300 | 22,000 | 10.3% | 12.3% |
-| 2026 (partial) | 69 | 7,688 | 141,600 | 13,000 | 9.2% | 10.9% |
+| 2025 | 116 | 12,934 | 213,300 | 22,400 | 10.5% | 12.5% |
+| 2026 (partial) | 69 | 7,688 | 141,600 | 13,200 | 9.3% | 11.1% |
 
 ![Diversion against consumptive use per acre, matched ditches](figures/rights-cu-vs-diversion.png)
 
@@ -75,7 +75,7 @@ Each level is summarized for acres, CU, irrigation diversion, and decreed flow r
 | Level | Quantity | Holders | Gini | Largest 10% hold | Holders with half |
 |---|---|---|---|---|---|
 | Farm block | Acres | 374 | 0.67 | 54% | 32 |
-| Farm block | CU 2025 | 374 | 0.73 | 60% | 24 |
+| Farm block | CU 2025 | 374 | 0.73 | 60% | 25 |
 | Owner | Acres | 689 | 0.77 | 66% | 35 |
 | Owner | CU 2025 | 689 | 0.80 | 70% | 30 |
 | Owner | Irrigation diversion | 583 | 0.76 | 65% | 31 |
